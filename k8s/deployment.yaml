@@ -17,8 +17,7 @@ spec:
     spec:
       containers:
         - name: web
-          # Replace OWNER with your GitHub username/org (lowercase)
-          image: ghcr.io/OWNER/procurement-tracker:latest
+          image: ghcr.io/akashkumar5511/procurement-tracker:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8080

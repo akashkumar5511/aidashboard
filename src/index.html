@@ -9817,6 +9817,16 @@ ${BOT_KNOWLEDGE.workflow.join(' → ')}
   };
 
   const renderText = (text) => {
+    const renderInline = (value, strongColor = '#e8c97a') =>
+      value.split(/(\*\*.*?\*\*|`.*?`)/g).filter(Boolean).map((part, index) => {
+        if (part.startsWith('**') && part.endsWith('**')) {
+          return React.createElement('strong', { key:index, style:{ color:strongColor } }, part.slice(2, -2));
+        }
+        if (part.startsWith('`') && part.endsWith('`')) {
+          return React.createElement('code', { key:index, style:{ background:'#0d1540', color:'#63aaef', padding:'1px 5px', borderRadius:3, fontFamily:'monospace', fontSize:11 } }, part.slice(1, -1));
+        }
+        return part;
+      });
     const lines = text.split('\n');
     return lines.map((line, i) => {
       // Table row detection
@@ -9836,10 +9846,9 @@ ${BOT_KNOWLEDGE.workflow.join(' → ')}
       // Bullet points
       if (line.trim().startsWith('• ') || line.trim().startsWith('- ')) {
         const content = line.trim().slice(2);
-        const withBold = content.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#e8c97a">$1</strong>');
         return React.createElement('div', { key:i, style:{ display:'flex', gap:8, alignItems:'flex-start', marginBottom:3 } },
           React.createElement('span', { style:{ color:'#0eb8a6', flexShrink:0, marginTop:2 } }, '▸'),
-          React.createElement('span', { dangerouslySetInnerHTML:{ __html:withBold }, style:{ fontSize:12, color:'#c8d8e8', lineHeight:1.55 } })
+          React.createElement('span', { style:{ fontSize:12, color:'#c8d8e8', lineHeight:1.55 } }, renderInline(content))
         );
       }
       // Section headers (lines starting with ===, ---, ****)
@@ -9855,13 +9864,11 @@ ${BOT_KNOWLEDGE.workflow.join(' → ')}
       // Emoji urgency lines
       if (/^🔴|^🟡|^🟢/.test(line.trim())) {
         const urgency = line.startsWith('🔴') ? '#f07050' : line.startsWith('🟡') ? '#e8c97a' : '#4ecf9c';
-        const withBold = line.replace(/\*\*(.*?)\*\*/g, `<strong style="color:${urgency}">$1</strong>`);
-        return React.createElement('p', { key:i, dangerouslySetInnerHTML:{ __html:withBold }, style:{ margin:'2px 0', lineHeight:1.6, color: urgency, fontSize:12 } });
+        return React.createElement('p', { key:i, style:{ margin:'2px 0', lineHeight:1.6, color: urgency, fontSize:12 } }, renderInline(line, urgency));
       }
       // Normal text with bold
       if (line.trim() === '') return React.createElement('div', { key:i, style:{ height:6 } });
-      const withBold = line.replace(/\*\*(.*?)\*\*/g, '<strong style="color:#e8c97a">$1</strong>').replace(/`(.*?)`/g, '<code style="background:#0d1540;color:#63aaef;padding:1px 5px;border-radius:3px;font-family:monospace;font-size:11px">$1</code>');
-      return React.createElement('p', { key:i, dangerouslySetInnerHTML:{ __html:withBold }, style:{ margin:'2px 0', lineHeight:1.6, fontSize:12, color:'#c8d8e8' } });
+      return React.createElement('p', { key:i, style:{ margin:'2px 0', lineHeight:1.6, fontSize:12, color:'#c8d8e8' } }, renderInline(line));
     }).filter(Boolean);
   };
 
