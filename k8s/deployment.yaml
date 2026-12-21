@@ -23,9 +23,8 @@ spec:
             - containerPort: 8080
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /readyz
               port: 8080
-            initialDelaySeconds: 3
             periodSeconds: 10
           livenessProbe:
             httpGet:
@@ -49,9 +48,91 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+        - name: api
+          image: ghcr.io/akashkumar5511/procurement-tracker-api:latest
+          imagePullPolicy: Always
+          ports:
+            - name: api
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: ORACLE_USER
+              value: PROCUREMENT_APP
+            - name: ORACLE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: procurement-secrets
+                  key: oracle-password
+            - name: ORACLE_CONNECT_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: procurement-secrets
+                  key: oracle-connect-string
+            - name: ORACLE_WALLET_DIR
+              value: /opt/oracle/wallet
+            - name: ORACLE_WALLET_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: procurement-secrets
+                  key: oracle-wallet-password
+                  optional: true
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: procurement-secrets
+                  key: session-secret
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: procurement-secrets
+                  key: anthropic-api-key
+                  optional: true
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: api-tmp
+              mountPath: /tmp
+            - name: oracle-wallet
+              mountPath: /opt/oracle/wallet
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: api-tmp
+          emptyDir: {}
+        - name: oracle-wallet
+          secret:
+            secretName: oracle-wallet
       # Uncomment if the GHCR package is private:
       # imagePullSecrets:
       #   - name: ghcr-secret

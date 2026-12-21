@@ -3,3 +3,5 @@
 k8s
 README.md
 *.md
+node_modules
+dist
